@@ -38,10 +38,12 @@ from .const import (
     CONF_ENABLE_GRID_CHARGING,
     CONF_ENABLE_PV_CHARGING,
     CONF_GRID_POWER_MODE,
+    CONF_MAX_SOC_CHARGING,
     CONF_MIN_SOC,
     CONF_POWER_SENSOR,
     CONF_SM_CONNECTED,
     DEFAULT_GRID_POWER_MODE,
+    DEFAULT_MAX_SOC_CHARGING,
     DEFAULT_MIN_SOC,
     DOMAIN,
     GRID_CHARGING_MODE,
@@ -57,7 +59,6 @@ from .const import (
     SAX_COMBINED_SOC,
     SAX_MAX_CHARGE,
     SAX_MAX_DISCHARGE,
-    SAX_MAX_SOC_CHARGING,
     SAX_POWER_SETPOINT,
     SAX_POWER_SM,
 )
@@ -772,38 +773,23 @@ class PowerManager:
         return float(self.config_entry.data.get(CONF_MIN_SOC, DEFAULT_MIN_SOC))
 
     async def _get_max_soc_charging_limit(self) -> float:
-        """Get maximum SOC charging limit from entity.
+        """Get maximum SOC charging limit from config.
 
-        Uses coordinator.sax_data.get_item_by_name() for item lookup.
+        Reads from config entry data, consistent with _get_min_soc_limit().
+        Avoids state machine latency issues with entity state reads.
 
         Returns:
             Maximum SOC percentage (0-100)
 
         Security:
-            OWASP A05: Validates entity availability with fallback
+            OWASP A05: Validates config entry availability
         """
-        try:
-            max_soc_item = self.coordinator.sax_data.get_item_by_name(
-                SAX_MAX_SOC_CHARGING
-            )
+        if not self.config_entry:
+            return DEFAULT_MAX_SOC_CHARGING
 
-            if not max_soc_item:
-                return 90.0  # Default fallback
-
-            max_soc_entity_id = self.coordinator.sax_data.get_entity_id_for_item(
-                max_soc_item,
-                battery_id=None,  # Cluster-wide entity
-            )
-
-            if max_soc_entity_id:
-                state = self.hass.states.get(max_soc_entity_id)
-                if state and state.state not in ("unknown", "unavailable"):
-                    return float(state.state)
-
-        except (ValueError, TypeError, AttributeError) as err:
-            _LOGGER.debug("Could not get max SOC charging limit: %s", err)
-
-        return 90.0  # Default fallback
+        return float(
+            self.config_entry.data.get(CONF_MAX_SOC_CHARGING, DEFAULT_MAX_SOC_CHARGING)
+        )
 
     def _read_entity_power_value(
         self,
