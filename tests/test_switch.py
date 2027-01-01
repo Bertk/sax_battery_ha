@@ -7,10 +7,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    mock_restore_cache,
-)
+from pytest_homeassistant.common import MockConfigEntry, mock_restore_cache
 
 from custom_components.sax_battery.const import (
     BATTERY_IDS,
@@ -45,6 +42,7 @@ from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, EntityCa
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_component import EntityComponent
 
 
@@ -753,10 +751,10 @@ class TestSAXBatteryControlSwitch:
         mock_control_coordinator.config_entry = entry
         mock_control_coordinator.power_manager = MagicMock()
         mock_control_coordinator.power_manager.set_pv_charging_mode = AsyncMock()
-        mock_control_coordinator.sax_data.get_device_info.return_value = {
-            "identifiers": {(DOMAIN, "cluster")},
-            "name": "SAX BMS",
-        }
+        mock_control_coordinator.sax_data.get_device_info.return_value = DeviceInfo(
+            identifiers={(DOMAIN, "cluster")},
+            name="SAX BMS",
+        )
         mock_sax_item_control.name = SAX_CHARGE_FROM_PV_SWITCH
         switch = SAXBatteryControlSwitch(
             mock_control_coordinator,
@@ -933,10 +931,10 @@ class TestSAXBatteryControlSwitch:
         assert switch._battery_id == "cluster"
 
         # device_info is DeviceInfo dict, not SAXDeviceInfo dataclass
-        assert isinstance(switch.device_info, dict)
-        assert switch.device_info.get("manufacturer") == "SAX"
-        assert switch.device_info.get("model") == "Battery System"
-        assert ("sax_battery", "cluster") in switch.device_info["identifiers"]
+        assert isinstance(switch.device_info, DeviceInfo)
+        assert switch.device_info.manufacturer == "SAX"
+        assert switch.device_info.model == "Battery System"
+        assert switch.device_info.identifiers == {("sax_battery", "cluster")}
 
         assert simulate_unique_id_on_off == "switch.sax_bms_on_off"
 
@@ -1226,10 +1224,10 @@ class TestAsyncSetupEntry:
         mock_sax_data = MagicMock()
         mock_sax_data.get_modbus_items_for_battery.return_value = []
         mock_sax_data.get_sax_items_for_battery.return_value = []
-        mock_sax_data.get_device_info.return_value = {
-            "identifiers": {("sax_battery", "cluster")},
-            "name": "SAX Cluster",
-        }
+        mock_sax_data.get_device_info.return_value = DeviceInfo(
+            identifiers={("sax_battery", "cluster")},
+            name="SAX Cluster",
+        )
         mock_coordinator.sax_data = mock_sax_data
 
         return {
@@ -1575,11 +1573,11 @@ class TestSAXBatterySwitchComprehensiveCoverage:
         # Mock sax_data
         mock_sax_data = MagicMock()
         mock_sax_data.get_device_info = MagicMock(
-            return_value={
-                "identifiers": {("sax_battery", "bess_a")},
-                "name": "SAX Battery A",
-                "manufacturer": "SAX Power",
-            }
+            return_value=DeviceInfo(
+                identifiers={("sax_battery", "bess_a")},
+                name="SAX Battery A",
+                manufacturer="SAX Power",
+            )
         )
         coordinator.sax_data = mock_sax_data
 

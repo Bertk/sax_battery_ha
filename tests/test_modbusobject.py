@@ -23,6 +23,7 @@ from custom_components.sax_battery.number import (
 )
 from homeassistant.components.number import NumberEntityDescription, NumberMode
 from homeassistant.const import EntityCategory, UnitOfPower
+from homeassistant.helpers.device_registry import DeviceInfo
 
 
 @pytest.fixture
@@ -35,7 +36,7 @@ def mock_coordinator_number_temperature_unique(mock_hass_number):
 
     # Mock sax_data with get_device_info method
     coordinator.sax_data = MagicMock()
-    coordinator.sax_data.get_device_info.return_value = {"name": "Test Battery"}
+    coordinator.sax_data.get_device_info.return_value = DeviceInfo(name="Test Battery")
 
     # Mock config entry
     coordinator.config_entry = MagicMock()
@@ -150,7 +151,7 @@ class TestSAXBatteryNumber:
         )
 
         device_info = number.device_info
-        assert device_info == {"name": "Test Battery"}
+        assert device_info == DeviceInfo(name="Test Battery")
 
 
 class TestSAXBatteryConfigNumber:
@@ -523,15 +524,14 @@ class TestSAXBatteryNumberUniqueIdAndName:
             side_effect=mock_get_unique_id
         )
 
-        # Mock get_device_info to return dict (DeviceInfo), not SAXDeviceInfo dataclass
         coordinator.sax_data.get_device_info = MagicMock(
-            return_value={
-                "identifiers": {("sax_battery", "bess_a")},
-                "name": "SAX Battery A",
-                "manufacturer": "SAX",
-                "model": "Battery System",
-                "sw_version": "1.0",
-            }
+            return_value=DeviceInfo(
+                identifiers={("sax_battery", "bess_a")},
+                name="SAX Battery A",
+                manufacturer="SAX",
+                model="Battery System",
+                sw_version="1.0",
+            )
         )
 
         return coordinator

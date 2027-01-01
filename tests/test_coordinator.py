@@ -24,6 +24,7 @@ from custom_components.sax_battery.enums import DeviceConstants, TypeConstants
 from custom_components.sax_battery.items import ModbusItem
 from custom_components.sax_battery.protocol_mode import ProtocolMode
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 
@@ -62,7 +63,7 @@ class TestSAXBatteryCoordinator:
         sax_data.get_modbus_items_for_battery.return_value = []
         sax_data.get_sax_items_for_battery.return_value = []
         sax_data.get_smart_meter_items.return_value = []
-        sax_data.get_device_info.return_value = {"name": "Test Battery"}
+        sax_data.get_device_info.return_value = DeviceInfo(name="Test Battery")
         return sax_data
 
     @pytest.fixture

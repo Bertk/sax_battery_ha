@@ -1,4 +1,5 @@
 -r requirements_dev.txt
-pytest-homeassistant-custom-component==0.13.375
+pytest-cov==7.1.0
+pytest-homeassistant==2026.12.4
 pytest-timeout==2.4.0
 vulture==2.14

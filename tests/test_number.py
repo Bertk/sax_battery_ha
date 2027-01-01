@@ -41,6 +41,7 @@ from homeassistant.components.number import NumberEntityDescription
 from homeassistant.const import UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceInfo
 
 WRITE_ONLY_ADDRESS_BY_NAME = {
     item.name: item.address
@@ -115,10 +116,9 @@ class TestSAXBatteryModbusNumber:
         )  # From config battery_count=1
         assert number.entity_description.native_unit_of_measurement == UnitOfPower.WATT
 
-        # device_info is DeviceInfo dict, not SAXDeviceInfo dataclass
-        assert isinstance(number.device_info, dict)
-        assert number.device_info.get("manufacturer") == "SAX"
-        assert number.device_info.get("model") == "Battery System"
+        assert isinstance(number.device_info, DeviceInfo)
+        assert number.device_info.manufacturer == "SAX"
+        assert number.device_info.model == "Battery System"
 
         assert simulate_unique_id_max_charge == "number.sax_bms_max_charge"
 
@@ -792,11 +792,10 @@ class TestSAXBatteryModbusNumberAdvanced:
             "battery_b", test_item.device
         )
 
-        # device_info is DeviceInfo dict, not SAXDeviceInfo dataclass
-        assert isinstance(number.device_info, dict)
-        assert number.device_info.get("manufacturer") == "SAX"
-        assert number.device_info.get("model") == "Battery System"
-        assert ("sax_battery", "cluster") in number.device_info["identifiers"]
+        assert isinstance(number.device_info, DeviceInfo)
+        assert number.device_info.manufacturer == "SAX"
+        assert number.device_info.model == "Battery System"
+        assert number.device_info.identifiers == {("sax_battery", "cluster")}
 
 
 class TestSAXBatteryConfigNumber:
@@ -834,7 +833,7 @@ class TestSAXBatteryConfigNumber:
         assert number.battery_count == 2
 
         # Verify the device info comes from actual get_device_info method
-        assert number.device_info["name"] == "SAX BMS"  # type: ignore[index]
+        assert number.device_info.name == "SAX BMS"  # type: ignore[union-attr]
 
         # Verify entity description came from the real const.py data
         assert number.entity_description.name == "Sax Minimum SOC"
@@ -1019,16 +1018,16 @@ class TestSAXBatteryConfigNumberAdvanced:
     ) -> None:
         """Test config number device info."""
         # Mock cluster device info
-        mock_coordinator_config_base.sax_data.get_device_info.return_value = {
-            "name": "SAX Battery Cluster"
-        }
+        mock_coordinator_config_base.sax_data.get_device_info.return_value = DeviceInfo(
+            name="SAX Battery Cluster"
+        )
 
         number = SAXBatteryConfigNumber(
             coordinator=mock_coordinator_config_base,
             sax_item=mock_sax_item_min_soc_base,
         )
 
-        assert number.device_info == {"name": "SAX Battery Cluster"}
+        assert number.device_info == DeviceInfo(name="SAX Battery Cluster")
         mock_coordinator_config_base.sax_data.get_device_info.assert_called_with(
             "cluster", DeviceConstants.SYS
         )

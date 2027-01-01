@@ -8,11 +8,11 @@ import probatio
 import pytest
 
 # Package to automatically extract testing plugins from Home Assistant for custom component testing
-# You don’t need to do anything else to access the pytest fixtures that the pytest-homeassistant-custom-component plugin provides.
+# You don’t need to do anything else to access the pytest fixtures that the pytest-homeassistant plugin provides.
 # pytest will automatically know about them and you can start using them in your tests.
 # One of the most useful is hass for providing a hass instance that is properly setup for your test environment.
 # This is especially useful when testing your config flow
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.sax_battery.config_flow import (
     SAXBatteryConfigFlow,

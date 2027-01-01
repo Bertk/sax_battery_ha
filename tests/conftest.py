@@ -51,14 +51,6 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 _LOGGER = logging.getLogger(__name__)
 
-pytest_plugins = "pytest_homeassistant_custom_component"
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Enable custom integrations defined in the test dir."""
-    return
-
 
 @pytest.fixture
 def _mock_setup_integration(mock_modbus_api):
@@ -153,15 +145,14 @@ def mock_coordinator_modbus_base(mock_config_entry):
 
     mock_sax_data.get_unique_id_for_item = MagicMock(side_effect=mock_get_unique_id)
 
-    # Return DeviceInfo dict (matches actual implementation)
     mock_sax_data.get_device_info = MagicMock(
-        return_value={
-            "identifiers": {("sax_battery", "cluster")},
-            "name": "SAX Cluster",
-            "manufacturer": "SAX",
-            "model": "Battery System",
-            "sw_version": "1.0",
-        }
+        return_value=DeviceInfo(
+            identifiers={("sax_battery", "cluster")},
+            name="SAX Cluster",
+            manufacturer="SAX",
+            model="Battery System",
+            sw_version="1.0",
+        )
     )
 
     mock_sax_data.get_entity_id_for_item = MagicMock(return_value="number.test_entity")
@@ -183,7 +174,7 @@ def mock_coordinator_config_base(mock_hass_base, mock_config_entry_base):
     coordinator.battery_id = "bess_a"
     coordinator.hass = mock_hass_base
     coordinator.sax_data = MagicMock()
-    coordinator.sax_data.get_device_info.return_value = {"name": "Test Battery"}
+    coordinator.sax_data.get_device_info.return_value = DeviceInfo(name="Test Battery")
     coordinator.config_entry = mock_config_entry_base
     coordinator.battery_config = {"is_master": True, "phase": "L1"}
     coordinator.async_write_sax_value = AsyncMock(return_value=True)
@@ -215,10 +206,10 @@ def mock_coordinator_config_number_unique(mock_hass_number):
     coordinator.battery_id = "bess_a"
     coordinator.hass = mock_hass_number
     coordinator.sax_data = MagicMock()
-    coordinator.sax_data.get_device_info.return_value = {
-        "identifiers": {("sax_battery", "cluster")},
-        "name": "SAX Cluster",
-    }
+    coordinator.sax_data.get_device_info.return_value = DeviceInfo(
+        identifiers={("sax_battery", "cluster")},
+        name="SAX Cluster",
+    )
     coordinator.config_entry = MagicMock()
     coordinator.config_entry.entry_id = "test_entry"
     coordinator.config_entry.data = {CONF_MIN_SOC: 10, CONF_BATTERY_COUNT: 1}
@@ -244,7 +235,7 @@ def mock_coordinator_pilot_control_base(mock_hass_base, mock_config_entry_base):
     coordinator.battery_id = "bess_a"
     coordinator.hass = mock_hass_base
     coordinator.sax_data = MagicMock()
-    coordinator.sax_data.get_device_info.return_value = {"name": "Test Battery"}
+    coordinator.sax_data.get_device_info.return_value = DeviceInfo(name="Test Battery")
     coordinator.config_entry = mock_config_entry_base
     coordinator.battery_config = {"is_master": True, "phase": "L1"}
     coordinator.async_write_power_control_value = AsyncMock(return_value=True)
@@ -397,16 +388,14 @@ def mock_coordinator_unique_id_test(mock_config_entry):
 
     mock_sax_data.get_unique_id_for_item = MagicMock(side_effect=mock_get_unique_id)
 
-    # Mock get_device_info to return DeviceInfo dict (not dataclass)
-    # SAXBatteryData.get_device_info returns dict, not SAXDeviceInfo
     mock_sax_data.get_device_info = MagicMock(
-        return_value={
-            "identifiers": {("sax_battery", "bess_c")},
-            "name": "SAX Battery C",
-            "manufacturer": "SAX",
-            "model": "Battery System",
-            "sw_version": "1.0",
-        }
+        return_value=DeviceInfo(
+            identifiers={("sax_battery", "bess_c")},
+            name="SAX Battery C",
+            manufacturer="SAX",
+            model="Battery System",
+            sw_version="1.0",
+        )
     )
 
     coordinator.sax_data = mock_sax_data
@@ -721,12 +710,12 @@ def mock_sax_data_sm(mock_smart_meter_data):
 
     # Mock methods
     data.get_device_info = MagicMock(
-        return_value={
-            "identifiers": {("sax_battery", "test_battery")},
-            "name": "Test SAX Battery",
-            "manufacturer": "SAX-power",
-            "model": "Test Model",
-        }
+        return_value=DeviceInfo(
+            identifiers={("sax_battery", "test_battery")},
+            name="Test SAX Battery",
+            manufacturer="SAX-power",
+            model="Test Model",
+        )
     )
 
     data.should_poll_smart_meter = MagicMock(return_value=False)
@@ -782,12 +771,12 @@ def mock_sax_data():
     sax_data.get_modbus_items_for_battery = MagicMock(return_value=[])
     sax_data.get_sax_items_for_battery = MagicMock(return_value=[])
     sax_data.get_device_info = MagicMock(
-        return_value={
-            "identifiers": {("sax_battery", "bess_a")},
-            "name": "SAX Battery A",
-            "manufacturer": "SAX Power",
-            "model": "Battery 7.5kWh",
-        }
+        return_value=DeviceInfo(
+            identifiers={("sax_battery", "bess_a")},
+            name="SAX Battery A",
+            manufacturer="SAX Power",
+            model="Battery 7.5kWh",
+        )
     )
 
     return sax_data
@@ -1129,7 +1118,7 @@ def mock_device_info_cluster():
 def simulate_unique_id_min_soc(mock_device_info_cluster, sax_item_min_soc_base):
     """Generate expected unique ID for SAXBatteryConfigNumber with min SOC."""
     # Following the pattern: f"number.{device_name.lower()}_{clean_item_name}"
-    device_name = mock_device_info_cluster["name"]  # "SAX Cluster"
+    device_name = mock_device_info_cluster.name  # "SAX Cluster"
 
     # Get the actual entity description name from the SAX item
     entity_desc_name = sax_item_min_soc_base.entitydescription.name  # "Sax Minimum SOC"
@@ -1154,7 +1143,7 @@ def simulate_unique_id_max_charge(
 ) -> str:
     """Generate expected unique ID for SAXBatteryConfigNumber with max charge."""
     # Following the pattern: f"number.{device_name.lower()}_{sax_item_name.removeprefix('sax_').replace(' ', '_')}"
-    device_name = mock_device_info_cluster["name"]  # "SAX Cluster"
+    device_name = mock_device_info_cluster.name  # "SAX Cluster"
     sax_item_name = (
         modbus_item_max_charge_base.entitydescription.name
     )  # "Sax Maximum Charge"
@@ -1187,7 +1176,7 @@ def modbus_item_on_off_base() -> ModbusItem:
 def simulate_unique_id_on_off(mock_device_info_cluster, modbus_item_on_off_base) -> str:
     """Generate expected unique ID for SAXBatteryConfigNumber with max charge."""
     # Following the pattern: f"switch.{device_name.lower()}_{sax_item_name.removeprefix('sax_').replace(' ', '_')}"
-    device_name = mock_device_info_cluster["name"]  # "SAX Cluster"
+    device_name = mock_device_info_cluster.name  # "SAX Cluster"
     sax_item_name = (
         modbus_item_on_off_base.entitydescription.name
     )  # "Sax Status Switch"
@@ -1210,7 +1199,7 @@ def simulate_unique_id_on_off(mock_device_info_cluster, modbus_item_on_off_base)
 def simulate_unique_id_combined_soc(mock_device_info_cluster, calc_sax_item) -> str:
     """Generate expected unique ID for SAXBatteryCalculatedSensor with combined SOC."""
     # Following the pattern: f"sensor.{device_name.lower()}_{sax_item_name.removeprefix('sax_').replace(' ', '_')}"
-    device_name = mock_device_info_cluster["name"]  # "SAX Cluster"
+    device_name = mock_device_info_cluster.name  # "SAX Cluster"
     sax_item_name = calc_sax_item.entitydescription.name  # "Combined SOC"
 
     # Clean the item name -> "combined_soc" (no "Sax " prefix to remove in this case)
@@ -1243,7 +1232,7 @@ def simulate_unique_id_temperature(
 ) -> str:
     """Generate expected unique ID for SAXBatteryModbusSensor with temperature."""
     # Following the pattern: f"sensor.{device_name.lower()}_{battery_id}_{clean_item_name}"
-    device_name = mock_device_info_battery_a["name"]  # "Battery A"
+    device_name = mock_device_info_battery_a.name  # "Battery A"
     modbus_item_name = (
         temperature_modbus_item_sensor.entitydescription.name
     )  # "Temperature"

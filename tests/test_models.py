@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -31,6 +30,7 @@ from custom_components.sax_battery.enums import DeviceConstants, TypeConstants
 from custom_components.sax_battery.items import ModbusItem, SAXItem
 from custom_components.sax_battery.models import BatteryModel, SAXBatteryData
 from custom_components.sax_battery.protocol_mode import ProtocolMode
+from homeassistant.helpers.device_registry import DeviceInfo
 
 
 class TestBatteryModel:
@@ -313,12 +313,12 @@ class TestSAXBatteryData:
         sax_data = SAXBatteryData(mock_hass, mock_config_entry_dual_battery)
 
         device_info_a = sax_data.get_device_info("bess_a", device=DeviceConstants.BESS)
-        assert device_info_a.get("identifiers") == {("sax_battery", "bess_a")}
-        assert device_info_a.get("name") == "SAX BESS A"
+        assert device_info_a.identifiers == {("sax_battery", "bess_a")}
+        assert device_info_a.name == "SAX BESS A"
 
         device_info_b = sax_data.get_device_info("bess_b", DeviceConstants.BESS)
-        assert device_info_b.get("identifiers") == {("sax_battery", "bess_b")}
-        assert device_info_b.get("name") == "SAX BESS B"
+        assert device_info_b.identifiers == {("sax_battery", "bess_b")}
+        assert device_info_b.name == "SAX BESS B"
 
     def test_sax_battery_data_single_battery(
         self, mock_hass, mock_config_entry_single_battery
@@ -394,14 +394,13 @@ class TestSAXBatteryData:
 
         # Both should have consistent structure
         for device_info in [device_info_a, device_info_b]:
-            assert "identifiers" in device_info
-            assert "name" in device_info
-            assert "manufacturer" in device_info
-            assert device_info["manufacturer"] == "SAX"
+            assert device_info.identifiers
+            assert device_info.name
+            assert device_info.manufacturer == "SAX"
 
         # Should have unique identifiers
-        assert device_info_a.get("identifiers") != device_info_b.get("identifiers")
-        assert device_info_a.get("name") != device_info_b.get("name")
+        assert device_info_a.identifiers != device_info_b.identifiers
+        assert device_info_a.name != device_info_b.name
 
     def test_sax_battery_data_empty_battery_handling(self, mock_hass) -> None:
         """Test SAXBatteryData handling of empty battery configuration."""
@@ -425,7 +424,6 @@ class TestSAXBatteryData:
 class TestSAXBatteryDataGetUniqueId:
     """Test SAXBatteryData.get_unique_id_for_item method."""
 
-    @pytest.mark.parametrize("as_dataclass", [False, True])
     @pytest.mark.parametrize(
         ("name", "expected"),
         [
@@ -436,19 +434,11 @@ class TestSAXBatteryDataGetUniqueId:
         ],
     )
     async def test_device_info_name_representations(
-        self, mock_hass, mock_config_entry_single_battery, as_dataclass, name, expected
+        self, mock_hass, mock_config_entry_single_battery, name, expected
     ) -> None:
-        """Device names work as mappings and as dataclass attributes."""
-
-        @dataclass
-        class DeviceInfoWithAttributes:
-            name: object
-
-            def get(self, key: str) -> None:
-                raise AssertionError("dataclass must not use dictionary access")
-
+        """A unique ID requires a non-empty string device name."""
         sax_data = SAXBatteryData(mock_hass, mock_config_entry_single_battery)
-        device_info = DeviceInfoWithAttributes(name) if as_dataclass else {"name": name}
+        device_info = DeviceInfo(name=name)
         item = MagicMock(spec=ModbusItem)
         item.name = "sax_test"
         item.device = DeviceConstants.BESS

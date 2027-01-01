@@ -60,6 +60,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import async_generate_entity_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -72,7 +73,7 @@ def create_mock_coordinator(data: dict[str, float | None]) -> MagicMock:
     mock_coordinator.battery_id = "battery_a"
     # Create sax_data mock with get_device_info method
     mock_sax_data = MagicMock()
-    mock_sax_data.get_device_info.return_value = {"name": "Test Battery"}
+    mock_sax_data.get_device_info.return_value = DeviceInfo(name="Test Battery")
     mock_coordinator.sax_data = mock_sax_data
     mock_coordinator.last_update_success_time = MagicMock()
     return mock_coordinator
@@ -434,7 +435,7 @@ class TestSAXBatteryCalculatedSensor:
         assert sensor._coordinators == coordinators
         assert sensor.name == "Combined SOC"
         # The device info should now come from actual get_device_info method
-        assert sensor.device_info["name"] == "SAX BMS"  # type: ignore[index]
+        assert sensor.device_info.name == "SAX BMS"  # type: ignore[union-attr]
         assert simulate_unique_id_combined_soc == "sensor.sax_bms_combined_soc"
 
     def test_calc_sensor_uses_sax_item_calculate_value(self) -> None:
@@ -972,9 +973,9 @@ class TestSensorPlatformSetup:
         mock_coordinator.battery_config = mock_battery_config_sensor_platform
         mock_coordinator.sax_data = MagicMock()
         mock_coordinator.config_entry = mock_config_entry_sensor_platform
-        mock_coordinator.sax_data.get_device_info.return_value = {
-            "name": "Test Battery"
-        }
+        mock_coordinator.sax_data.get_device_info.return_value = DeviceInfo(
+            name="Test Battery"
+        )
 
         # Mock cycle_time_statistics for diagnostic sensors
         mock_coordinator.cycle_time_statistics = {
@@ -1089,9 +1090,9 @@ class TestSensorPlatformSetup:
         }
         mock_coordinator.sax_data = MagicMock()
         mock_coordinator.config_entry = mock_config_entry_sensor_platform
-        mock_coordinator.sax_data.get_device_info.return_value = {
-            "name": "Test Battery"
-        }
+        mock_coordinator.sax_data.get_device_info.return_value = DeviceInfo(
+            name="Test Battery"
+        )
 
         # Mock cycle_time_statistics for diagnostic sensors
         mock_coordinator.cycle_time_statistics = {
@@ -1209,7 +1210,9 @@ class TestSAXBatteryCoordinatorCycleSensorBMSUnavailability:
         mock_coordinator = MagicMock()
         mock_coordinator.cycle_time_statistics = stats
         mock_coordinator.sax_data = MagicMock()
-        mock_coordinator.sax_data.get_device_info.return_value = {"name": "Test BMS"}
+        mock_coordinator.sax_data.get_device_info.return_value = DeviceInfo(
+            name="Test BMS"
+        )
 
         sax_item = SAXItem(
             name=BMS_UNAVAILABILITY_RATE,
@@ -1274,7 +1277,9 @@ class TestSAXBatteryCoordinatorCycleSensorTxidErrorRate:
         mock_coordinator = MagicMock()
         mock_coordinator.cycle_time_statistics = stats
         mock_coordinator.sax_data = MagicMock()
-        mock_coordinator.sax_data.get_device_info.return_value = {"name": "Test BMS"}
+        mock_coordinator.sax_data.get_device_info.return_value = DeviceInfo(
+            name="Test BMS"
+        )
 
         sax_item = SAXItem(
             name=TXID_ERROR_RATE,
