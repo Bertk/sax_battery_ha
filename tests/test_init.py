@@ -96,7 +96,9 @@ class TestSunSpecDeviceMetadata:
 
         _async_register_sunspec_bess_device(hass, entry, coordinator)
 
-        device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "bess_a")})
+        device = dr.async_get(hass).async_get_device_by_identifier(
+            (DOMAIN, "bess_a"), entry.entry_id
+        )
         assert device is not None
         assert device.manufacturer == "SAX"
         assert device.model == "HOME"

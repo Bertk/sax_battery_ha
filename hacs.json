@@ -1,6 +1,6 @@
 {
   "name": "SAX Power Home battery management",
-  "homeassistant": "2025.9.0",
+  "homeassistant": "2026.10.4",
   "hide_default_branch": true,
   "render_readme": true
 }

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from dataclasses import dataclass
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 from custom_components.sax_battery.const import (
     CONF_SM_CONNECTED,
@@ -421,6 +424,37 @@ class TestSAXBatteryData:
 
 class TestSAXBatteryDataGetUniqueId:
     """Test SAXBatteryData.get_unique_id_for_item method."""
+
+    @pytest.mark.parametrize("as_dataclass", [False, True])
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("SAX BESS A", "sax_bess_a_test"),
+            ("", None),
+            (None, None),
+            (object(), None),
+        ],
+    )
+    async def test_device_info_name_representations(
+        self, mock_hass, mock_config_entry_single_battery, as_dataclass, name, expected
+    ) -> None:
+        """Device names work as mappings and as dataclass attributes."""
+
+        @dataclass
+        class DeviceInfoWithAttributes:
+            name: object
+
+            def get(self, key: str) -> None:
+                raise AssertionError("dataclass must not use dictionary access")
+
+        sax_data = SAXBatteryData(mock_hass, mock_config_entry_single_battery)
+        device_info = DeviceInfoWithAttributes(name) if as_dataclass else {"name": name}
+        item = MagicMock(spec=ModbusItem)
+        item.name = "sax_test"
+        item.device = DeviceConstants.BESS
+
+        with patch.object(sax_data, "get_device_info", return_value=device_info):
+            assert sax_data.get_unique_id_for_item(item, "bess_a") == expected
 
     async def test_get_unique_id_wo_registers_cluster_device(
         self, mock_hass, mock_config_entry_single_battery

@@ -117,8 +117,8 @@ class TestSAXBatteryModbusNumber:
 
         # device_info is DeviceInfo dict, not SAXDeviceInfo dataclass
         assert isinstance(number.device_info, dict)
-        assert number.device_info["manufacturer"] == "SAX"
-        assert number.device_info["model"] == "Battery System"
+        assert number.device_info.get("manufacturer") == "SAX"
+        assert number.device_info.get("model") == "Battery System"
 
         assert simulate_unique_id_max_charge == "number.sax_bms_max_charge"
 
@@ -794,8 +794,8 @@ class TestSAXBatteryModbusNumberAdvanced:
 
         # device_info is DeviceInfo dict, not SAXDeviceInfo dataclass
         assert isinstance(number.device_info, dict)
-        assert number.device_info["manufacturer"] == "SAX"
-        assert number.device_info["model"] == "Battery System"
+        assert number.device_info.get("manufacturer") == "SAX"
+        assert number.device_info.get("model") == "Battery System"
         assert ("sax_battery", "cluster") in number.device_info["identifiers"]
 
 

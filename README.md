@@ -19,7 +19,7 @@ Monitor and control SAX-power battery systems from Home Assistant. The integrati
 
 ## Requirements
 
-- Home Assistant with custom integrations enabled
+- Home Assistant 2026.10.4 or newer, with custom integrations enabled
 - One to three SAX battery units reachable from Home Assistant over Modbus TCP
 - The battery IP address or hostname and Modbus port (normally `502`)
 - For power control, the relevant battery registers must be writable. Confirm access with your SAX installer or support before enabling control.

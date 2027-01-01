@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
+import probatio
 import pytest
 
 # Package to automatically extract testing plugins from Home Assistant for custom component testing
@@ -44,10 +45,58 @@ from custom_components.sax_battery.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import config_validation as cv
 
 
 class TestSAXBatteryConfigFlowExtended:
     """Extended tests for SAX Battery config flow."""
+
+    async def test_migrated_form_schemas(self, hass: HomeAssistant) -> None:
+        """Forms serialize and retain their defaults and validation."""
+        flow = SAXBatteryConfigFlow()
+        flow.hass = hass
+        flow._battery_count = 2
+        flow._control_power = True
+        flow._sm_type = SM_TYPE_OTHER
+
+        for step in (
+            flow.async_step_user,
+            flow.async_step_control_options,
+            flow.async_step_power_options,
+            flow.async_step_sensors,
+            flow.async_step_protocol_options,
+            flow.async_step_battery_config,
+        ):
+            result = await step()
+            schema = result["data_schema"]
+            assert isinstance(schema, probatio.Schema)
+            assert probatio.to_field_list(
+                schema, custom_serializer=cv.custom_serializer
+            )
+
+        result = await flow.async_step_user()
+        schema = result["data_schema"]
+        assert schema is not None
+        assert schema({}) == {CONF_BATTERY_COUNT: 2}
+        assert schema({CONF_BATTERY_COUNT: "3"}) == {CONF_BATTERY_COUNT: 3}
+        with pytest.raises(probatio.Invalid):
+            schema({CONF_BATTERY_COUNT: 4})
+
+        result = await flow.async_step_battery_config()
+        schema = result["data_schema"]
+        assert schema is not None
+        validated = schema({"bess_a_host": "battery-a", "bess_b_host": "battery-b"})
+        assert validated["bess_a_port"] == DEFAULT_PORT
+        assert validated["bess_b_port"] == DEFAULT_PORT
+        assert validated[CONF_MASTER_BATTERY] == "bess_a"
+        with pytest.raises(probatio.Invalid):
+            schema(
+                {
+                    "bess_a_host": "battery-a",
+                    "bess_b_host": "battery-b",
+                    "bess_a_port": 65536,
+                }
+            )
 
     async def test_config_flow_init(self, hass: HomeAssistant) -> None:
         """Test config flow initialization."""
@@ -1056,6 +1105,12 @@ class TestSAXBatteryOptionsFlowExtended:
         )
 
         assert CONF_MIN_SOC in data_schema.schema
+        assert probatio.to_field_list(
+            data_schema, custom_serializer=cv.custom_serializer
+        )
+        assert data_schema({})[CONF_MIN_SOC] == DEFAULT_MIN_SOC
+        with pytest.raises(probatio.Invalid):
+            data_schema({CONF_MIN_SOC: 101})
 
     @pytest.mark.usefixtures("_mock_setup_integration")
     async def test_options_flow_show_form_pilot_disabled(

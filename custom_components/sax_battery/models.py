@@ -356,8 +356,10 @@ class SAXBatteryData:
                     return None
 
                 # Validate device name exists and is not None
-                device_name_raw = device_info.get("name")
-                if not device_name_raw:
+                device_name_raw = getattr(device_info, "name", None)
+                if isinstance(device_info, dict):
+                    device_name_raw = device_info.get("name")
+                if not isinstance(device_name_raw, str) or not device_name_raw:
                     _LOGGER.warning(
                         "Cannot generate unique_id: device info has no name for battery_id=%s, device=%s",
                         battery_id,

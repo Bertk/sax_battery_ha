@@ -7,7 +7,7 @@ import re
 from typing import Any
 import uuid
 
-import voluptuous as vol
+import probatio
 
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
@@ -105,12 +105,12 @@ class SAXBatteryConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         # Initial form - just ask for battery count
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Required(
+                    probatio.Required(
                         CONF_BATTERY_COUNT,
                         default=self._battery_count or 1,
-                    ): vol.All(vol.Coerce(int), vol.Range(min=1, max=3)),
+                    ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=3)),
                 }
             ),
             errors=errors,
@@ -142,10 +142,10 @@ class SAXBatteryConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="control_options",
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Required(CONF_CONTROL_POWER, default=False): bool,
-                    vol.Required(CONF_LIMIT_POWER, default=False): bool,
+                    probatio.Required(CONF_CONTROL_POWER, default=False): bool,
+                    probatio.Required(CONF_LIMIT_POWER, default=False): bool,
                 }
             ),
             errors=errors,
@@ -194,9 +194,9 @@ class SAXBatteryConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="power_options",
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_SM_TYPE,
                         default=current_sm_type,
                     ): selector.SelectSelector(
@@ -220,7 +220,7 @@ class SAXBatteryConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             translation_key="sm_type_selection",
                         )
                     ),
-                    vol.Required(
+                    probatio.Required(
                         CONF_BALANCED_LOADING, default=self._balanced_loading
                     ): bool,
                 }
@@ -246,7 +246,7 @@ class SAXBatteryConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
         if needs_grid_sensor:
-            schema[vol.Required(CONF_POWER_SENSOR)] = selector.EntitySelector(
+            schema[probatio.Required(CONF_POWER_SENSOR)] = selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain="sensor",
                     device_class="power",
@@ -255,7 +255,7 @@ class SAXBatteryConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="sensors",
-            data_schema=vol.Schema(schema),
+            data_schema=probatio.Schema(schema),
             errors=errors,
             description_placeholders={
                 "power_sensor_description": f"Select Grid power sensor for balanced charging/discharging ({UnitOfPower.WATT} required for power control)",
@@ -279,10 +279,10 @@ class SAXBatteryConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="protocol_options",
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
                     # Add minimum versions for SunSpec Mode (legacy master: 23.60 , legacy gateway: <0.54)
-                    vol.Required(
+                    probatio.Required(
                         CONF_PROTOCOL_MODE, default=self._protocol_mode
                     ): selector.SelectSelector(
                         selector.SelectSelectorConfig(
@@ -291,7 +291,7 @@ class SAXBatteryConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             translation_key="protocol_mode_selection",  # Links to strings.json
                         )
                     ),
-                    vol.Required(
+                    probatio.Required(
                         CONF_VERIFY_SUNSPEC,
                         default=self._verify_sunspec,
                     ): bool,
@@ -421,7 +421,7 @@ class SAXBatteryConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
 
         # Generate schema using consistent battery IDs
-        schema: dict[vol.Marker, Any] = {}
+        schema: dict[probatio.Marker, Any] = {}
         battery_choices: list[str] = []
         battery_count = self._battery_count or 1
 
@@ -429,19 +429,19 @@ class SAXBatteryConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             battery_id = BATTERY_IDS[i - 1]
             battery_choices.append(battery_id)
 
-            schema[vol.Required(f"{battery_id}_host")] = str
-            schema[vol.Required(f"{battery_id}_port", default=DEFAULT_PORT)] = vol.All(
-                vol.Coerce(int), vol.Range(min=1, max=65535)
+            schema[probatio.Required(f"{battery_id}_host")] = str
+            schema[probatio.Required(f"{battery_id}_port", default=DEFAULT_PORT)] = (
+                probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=65535))
             )
 
         if battery_count > 1:
-            schema[vol.Required(CONF_MASTER_BATTERY, default="bess_a")] = vol.In(
-                battery_choices
+            schema[probatio.Required(CONF_MASTER_BATTERY, default="bess_a")] = (
+                probatio.In(battery_choices)
             )
 
         return self.async_show_form(
             step_id="battery_config",
-            data_schema=vol.Schema(schema),
+            data_schema=probatio.Schema(schema),
             errors=errors,
             description_placeholders={
                 "battery_count": str(self._battery_count),
@@ -673,28 +673,28 @@ class SAXBatteryOptionsFlowHandler(config_entries.OptionsFlow):
             else self.config_entry.data.get(CONF_LIMIT_POWER, False)
         )
 
-        schema: dict[vol.Marker, Any] = {}
+        schema: dict[probatio.Marker, Any] = {}
 
         current_sm_type = sm_type_for_input
 
         # Always show feature toggle options
         schema.update(
             {
-                vol.Optional(
+                probatio.Optional(
                     CONF_CONTROL_POWER,
                     default=self.config_entry.options.get(
                         CONF_CONTROL_POWER,
                         self.config_entry.data.get(CONF_CONTROL_POWER, False),
                     ),
                 ): bool,
-                vol.Optional(
+                probatio.Optional(
                     CONF_LIMIT_POWER,
                     default=self.config_entry.options.get(
                         CONF_LIMIT_POWER,
                         self.config_entry.data.get(CONF_LIMIT_POWER, False),
                     ),
                 ): bool,
-                vol.Optional(
+                probatio.Optional(
                     CONF_SM_TYPE,
                     default=current_sm_type,
                 ): selector.SelectSelector(
@@ -722,16 +722,16 @@ class SAXBatteryOptionsFlowHandler(config_entries.OptionsFlow):
         )
 
         schema[
-            vol.Optional(
+            probatio.Optional(
                 CONF_BALANCED_LOADING,
                 default=self.config_entry.data.get(CONF_BALANCED_LOADING, False),
             )
         ] = bool
         power_sensor = self.config_entry.data.get(CONF_POWER_SENSOR)
         power_sensor_marker = (
-            vol.Optional(CONF_POWER_SENSOR, default=power_sensor)
+            probatio.Optional(CONF_POWER_SENSOR, default=power_sensor)
             if power_sensor is not None
-            else vol.Optional(CONF_POWER_SENSOR)
+            else probatio.Optional(CONF_POWER_SENSOR)
         )
         schema[power_sensor_marker] = selector.EntitySelector(
             selector.EntitySelectorConfig(domain="sensor", device_class="power")
@@ -741,13 +741,15 @@ class SAXBatteryOptionsFlowHandler(config_entries.OptionsFlow):
         if control_power_enabled:
             schema.update(
                 {
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_MIN_SOC,
                         default=self.config_entry.options.get(
                             CONF_MIN_SOC,
                             self.config_entry.data.get(CONF_MIN_SOC, DEFAULT_MIN_SOC),
                         ),
-                    ): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+                    ): probatio.All(
+                        probatio.Coerce(int), probatio.Range(min=0, max=100)
+                    ),
                 }
             )
 
@@ -774,7 +776,7 @@ class SAXBatteryOptionsFlowHandler(config_entries.OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(schema),
+            data_schema=probatio.Schema(schema),
             errors=errors,
             description_placeholders=description_placeholders,
         )

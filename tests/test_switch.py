@@ -934,8 +934,8 @@ class TestSAXBatteryControlSwitch:
 
         # device_info is DeviceInfo dict, not SAXDeviceInfo dataclass
         assert isinstance(switch.device_info, dict)
-        assert switch.device_info["manufacturer"] == "SAX"
-        assert switch.device_info["model"] == "Battery System"
+        assert switch.device_info.get("manufacturer") == "SAX"
+        assert switch.device_info.get("model") == "Battery System"
         assert ("sax_battery", "cluster") in switch.device_info["identifiers"]
 
         assert simulate_unique_id_on_off == "switch.sax_bms_on_off"
